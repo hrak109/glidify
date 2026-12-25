@@ -79,6 +79,76 @@ jobs:
           }
           Get-Item $setupExe | Format-List Name, Length
 
+      - name: Smoke-test Windows installer, runtime & uninstaller
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          Write-Host "1) Running Windows Python checks for Glidify core, physics & imports..."
+          @'
+          import os, sys
+          sys.path.insert(0, os.getcwd())
+          from core import autostart, config, physics, hook
+          import gui, launcher
+
+          s = config.AppSettings(enabled=True, alt_accelerate=True)
+          e1 = physics.ScrollPhysicsEngine()
+          e2 = physics.ScrollPhysicsEngine()
+          e1.on_input(120, False, False, s, alt_boost=False)
+          e2.on_input(120, False, False, s, alt_boost=True)
+          assert abs(e2.vertical.velocity - 2.0 * e1.vertical.velocity) < 1e-6
+          print("[PASS] Glidify Windows Python checks")
+          '@ | python -
+
+          $setupExe = (Resolve-Path "dist-installer\Glidify-Setup-v$env:VERSION.exe").Path
+          $installDir = "$env:LOCALAPPDATA\Programs\Glidify"
+          $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+
+          Write-Host "2) Running silent per-user install..."
+          $p = Start-Process -Wait -PassThru -FilePath $setupExe -ArgumentList "/VERYSILENT","/NORESTART","/SUPPRESSMSGBOXES","/TASKS=autostart"
+          if ($p.ExitCode -ne 0) { throw "Installer exited with code $($p.ExitCode)" }
+
+          Write-Host "3) Verifying installed files..."
+          foreach ($f in @("Glidify.exe", "icon.ico", "LICENSE", "README.md", "unins000.exe")) {
+            $path = Join-Path $installDir $f
+            if (-not (Test-Path $path)) { throw "Missing installed file: $path" }
+          }
+
+          Write-Host "4) Verifying HKCU Run autostart registry value..."
+          $val = (Get-ItemProperty -Path $runKey -Name "Glidify" -ErrorAction Stop).Glidify
+          $expectedVal = "`"$(Join-Path $installDir 'Glidify.exe')`" --minimized"
+          if ($val -ne $expectedVal) { throw "Unexpected Run value: $val (expected $expectedVal)" }
+
+          Write-Host "5) Launching installed Glidify.exe --minimized and verifying stability..."
+          $appProc = Start-Process -PassThru -FilePath (Join-Path $installDir "Glidify.exe") -ArgumentList "--minimized"
+          Start-Sleep -Seconds 5
+          if ($appProc.HasExited) {
+            throw "Glidify.exe exited prematurely with code $($appProc.ExitCode)"
+          }
+          $settingsPath = "$env:APPDATA\Glidify\settings.json"
+          if (-not (Test-Path $settingsPath)) {
+            throw "Expected settings file $settingsPath was not created!"
+          }
+          Write-Host "[PASS] Glidify.exe running in tray and settings.json created"
+
+          Write-Host "6) Verifying silent upgrade while Glidify.exe is still running..."
+          $p2 = Start-Process -Wait -PassThru -FilePath $setupExe -ArgumentList "/VERYSILENT","/NORESTART","/SUPPRESSMSGBOXES"
+          if ($p2.ExitCode -ne 0) { throw "Upgrade installer exited with code $($p2.ExitCode)" }
+          if (-not (Test-Path (Join-Path $installDir "Glidify.exe"))) { throw "Glidify.exe missing after upgrade!" }
+
+          Write-Host "7) Relaunching Glidify.exe --minimized and verifying clean uninstall while running..."
+          Start-Process -FilePath (Join-Path $installDir "Glidify.exe") -ArgumentList "--minimized" | Out-Null
+          Start-Sleep -Seconds 3
+          $uninst = Start-Process -Wait -PassThru -FilePath (Join-Path $installDir "unins000.exe") -ArgumentList "/VERYSILENT","/NORESTART"
+          if ($uninst.ExitCode -ne 0) { throw "Uninstaller exited with code $($uninst.ExitCode)" }
+          Start-Sleep -Seconds 2
+          if (Test-Path (Join-Path $installDir "Glidify.exe")) { throw "Glidify.exe still exists after uninstall!" }
+          $afterVal = Get-ItemProperty -Path $runKey -Name "Glidify" -ErrorAction SilentlyContinue
+          if ($afterVal) { throw "HKCU Run entry 'Glidify' still exists after uninstall!" }
+          Write-Host "[PASS] Glidify install, upgrade, and uninstall smoke test passed!"
+
       - name: Generate SHA-256 checksums
         shell: pwsh
         env:

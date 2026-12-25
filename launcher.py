@@ -40,9 +40,11 @@ def setup_system_tray(gui_app, root):
             root.after(0, gui_app.show_from_tray)
 
         def on_toggle(icon, item):
-            root.after(0, gui_app._toggle_power)
-            status = "ON" if hook_manager.is_enabled else "PAUSED"
-            icon.title = f"Glidify ({status})"
+            def _do_toggle():
+                gui_app._toggle_power()
+                status = "Active" if hook_manager.is_enabled else "Paused"
+                icon.title = f"Glidify ({status})"
+            root.after(0, _do_toggle)
 
         def on_exit(icon, item):
             hook_manager.stop()

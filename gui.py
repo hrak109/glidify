@@ -46,10 +46,12 @@ class GlidifyGUI:
                 pass
 
         self.settings = hook_manager.settings
-        # Sync checkbox when autostart was enabled externally (e.g., via Windows installer)
-        if is_windows_autostart_enabled() and not self.settings.start_with_windows:
-            self.settings.start_with_windows = True
-            self.settings.save()
+        # Sync checkbox bidirectionally with Windows Startup registry (e.g., installer or Task Manager)
+        if sys.platform == "win32":
+            reg_enabled = is_windows_autostart_enabled()
+            if reg_enabled != self.settings.start_with_windows:
+                self.settings.start_with_windows = reg_enabled
+                self.settings.save()
 
         self._init_styles()
         self._build_header()
@@ -519,6 +521,12 @@ class GlidifyGUI:
         self.quick_step_var.set(def_s.step_size)
         self.quick_dur_var.set(def_s.animation_duration_ms)
         self.quick_frict_var.set(def_s.friction)
+
+        self.autostart_var.set(def_s.start_with_windows)
+        self.minimized_var.set(def_s.start_minimized)
+        self.ctrl_var.set(def_s.ctrl_passthrough_zoom)
+        self.alt_var.set(def_s.alt_accelerate)
+        set_windows_autostart(def_s.start_with_windows)
 
         self.bl_listbox.delete(0, "end")
         for app in def_s.blacklisted_apps:

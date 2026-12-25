@@ -247,8 +247,11 @@ class HookManager:
                 is_hwheel = (w_param == WM_MOUSEHWHEEL)
                 is_trackpad = (abs(raw_delta) % 120 != 0) or (abs(raw_delta) < 120)
 
+                # Hold Alt for double acceleration boost when enabled
+                alt_boost = bool(self.settings.alt_accelerate and (user32.GetAsyncKeyState(VK_MENU) & 0x8000))
+
                 with self._lock:
-                    consumed = self.engine.on_input(raw_delta, is_hwheel, is_trackpad, self.settings)
+                    consumed = self.engine.on_input(raw_delta, is_hwheel, is_trackpad, self.settings, alt_boost=alt_boost)
 
                 if consumed:
                     return 1  # Swallow the raw jerky wheel notch

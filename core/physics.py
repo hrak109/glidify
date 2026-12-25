@@ -30,7 +30,7 @@ class ScrollPhysicsEngine:
         self.total_intercepted = 0
         self.total_dispatched = 0
 
-    def on_input(self, raw_delta: int, is_horizontal: bool, is_trackpad: bool, settings: AppSettings) -> bool:
+    def on_input(self, raw_delta: int, is_horizontal: bool, is_trackpad: bool, settings: AppSettings, alt_boost: bool = False) -> bool:
         if not settings.enabled:
             return False
 
@@ -70,6 +70,9 @@ class ScrollPhysicsEngine:
             # Physical mouse wheel notch generates sustained kinetic impulse
             sign = 1.0 if delta >= 0.0 else -1.0
             impulse = sign * settings.step_size * multiplier * 0.9
+
+        if alt_boost:
+            impulse *= 2.0
 
         # Sudden direction reversal cancels opposing momentum instantly
         if (axis.velocity > 0.0 and impulse < 0.0) or (axis.velocity < 0.0 and impulse > 0.0):
