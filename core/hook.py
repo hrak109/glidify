@@ -1,5 +1,5 @@
 """
-SmoothScroll Windows Input Hook (High performance Win64 ctypes)
+Glidify Windows Input Hook (High performance Win64 ctypes)
 """
 
 import sys
@@ -90,7 +90,7 @@ class HookManager:
         if sys.platform == "win32":
             threading.Thread(target=self._hook_message_loop, daemon=True).start()
         else:
-            print("[SmoothScroll Hook] Non-windows platform - running in mock mode")
+            print("[Glidify Hook] Non-windows platform - running in mock mode")
 
     def stop(self):
         self.is_running = False
@@ -262,7 +262,7 @@ class HookManager:
         self.hook_handle = user32.SetWindowsHookExW(WH_MOUSE_LL, self.hook_proc_ref, None, 0)
 
         if not self.hook_handle:
-            print("[SmoothScroll] Failed to install WH_MOUSE_LL hook")
+            print("[Glidify] Failed to install WH_MOUSE_LL hook")
             return
 
         msg = wintypes.MSG()

@@ -74,21 +74,39 @@ echo.
 echo [STEP 7] Digitally signing Glidify.exe to prevent SmartScreen untrusted errors...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\sign_app.ps1" -TargetExe "%~dp0dist\Glidify.exe"
 
-:: ── Step 8: Verify output executable ──────────────────────
+:: ── Step 8: Optional Inno Setup Installer ────────────────
+echo.
+set "ISCC_EXE="
+where ISCC.exe >nul 2>&1
+if %errorLevel% equ 0 (
+    for /f "delims=" %%i in ('where ISCC.exe') do set "ISCC_EXE=%%i"
+) else if exist "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" (
+    set "ISCC_EXE=C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+)
+if defined ISCC_EXE (
+    echo [STEP 8] Compiling Windows 11 Setup Installer with Inno Setup...
+    "%ISCC_EXE%" /DMyAppVersion=1.0.0 "installer\glidify_setup.iss"
+) else (
+    echo [INFO] Inno Setup (ISCC.exe) not found - skipping Setup installer compilation.
+)
+
+:: ── Step 9: Verify output executable ──────────────────────
 echo ========================================================
 echo.
 if exist "dist\Glidify.exe" (
     echo  ======================================================
-    echo   [SUCCESS] Glidify.exe CREATED & SIGNED SUCCESSFULLY!
+    echo   [SUCCESS] Glidify build completed successfully!
     echo.
-    echo   File details:
-    dir "dist\Glidify.exe" | findstr "Glidify.exe"
-    echo.
-    echo   Exact Path: %~dp0dist\Glidify.exe
+    echo   Portable EXE: %~dp0dist\Glidify.exe
+    if exist "dist-installer\Glidify-Setup-v1.0.0.exe" echo   Installer:    %~dp0dist-installer\Glidify-Setup-v1.0.0.exe
     echo  ======================================================
     echo.
     echo Opening output folder in File Explorer...
-    explorer "%~dp0dist"
+    if exist "dist-installer\Glidify-Setup-v1.0.0.exe" (
+        explorer "%~dp0dist-installer"
+    ) else (
+        explorer "%~dp0dist"
+    )
 ) else (
     echo  ======================================================
     echo   [ERROR] File dist\Glidify.exe was not found!

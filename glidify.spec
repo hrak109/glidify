@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# HaiGlide Windows 11 — Native GUI PyInstaller Spec
+# Glidify Windows 11 — Native GUI PyInstaller Spec
 # By Haistellar
 
 import sys
@@ -7,7 +7,7 @@ import os
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 datas = [
-    ('src-tauri/icons', 'src-tauri/icons')
+    ('assets/icons', 'assets/icons')
 ]
 binaries = []
 hiddenimports = [
@@ -21,6 +21,7 @@ hiddenimports = [
     'math',
     'time',
     'json',
+    'core.autostart',
 ]
 
 # Collect Pystray & Pillow
@@ -32,7 +33,7 @@ hiddenimports += collect_submodules('PIL')
 
 a = Analysis(
     ['launcher.py'],
-    pathex=[],
+    pathex=['.'],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
@@ -65,5 +66,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='src-tauri/icons/icon.ico',
+    icon='assets/icons/icon.ico',
 )

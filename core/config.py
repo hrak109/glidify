@@ -1,6 +1,6 @@
 """
-SmoothScroll Configuration Manager
-Saves and loads settings to %APPDATA%/SmoothScroll/settings.json
+Glidify Configuration Manager
+Saves and loads settings to %APPDATA%/Glidify/settings.json
 """
 
 import os
@@ -59,7 +59,7 @@ class AppSettings:
                         cleaned[snake_k] = v
                     return cls(**{k: v for k, v in cleaned.items() if k in cls.__dataclass_fields__})
             except Exception as e:
-                print(f"[SmoothScroll] Error loading config: {e}")
+                print(f"[Glidify] Error loading config: {e}")
         instance = cls()
         instance.save()
         return instance
@@ -70,7 +70,7 @@ class AppSettings:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(asdict(self), f, indent=2)
         except Exception as e:
-            print(f"[SmoothScroll] Error saving config: {e}")
+            print(f"[Glidify] Error saving config: {e}")
 
     def to_camel_dict(self) -> dict:
         data = asdict(self)

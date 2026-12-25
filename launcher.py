@@ -1,5 +1,5 @@
 """
-SmoothScroll Windows 11 — Native Desktop Launcher
+Glidify Windows 11 — Native Desktop Launcher
 Starts the low-level mouse hook, system tray, and native Tkinter GUI.
 """
 
@@ -23,7 +23,7 @@ from core.hook import hook_manager
 from gui import launch_gui
 
 def get_tray_icon_image():
-    icon_path = os.path.join(bundle_dir, "src-tauri", "icons", "32x32.png")
+    icon_path = os.path.join(bundle_dir, "assets", "icons", "32x32.png")
     if os.path.exists(icon_path):
         try:
             return Image.open(icon_path)

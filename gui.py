@@ -1,5 +1,5 @@
 """
-SmoothScroll Windows 11 — Native GUI (Tkinter Fluent Dark Theme)
+Glidify Windows 11 — Native GUI (Tkinter Fluent Dark Theme)
 Completely self-contained desktop interface with no browser or web server dependencies.
 """
 
@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from typing import Optional
 
+from core.autostart import is_windows_autostart_enabled, set_windows_autostart
 from core.hook import hook_manager
 from core.config import AppSettings
 
@@ -27,7 +28,7 @@ COL_GREEN = "#10b981"
 COL_AMBER = "#f59e0b"
 COL_RED = "#f87171"
 
-class SmoothScrollGUI:
+class GlidifyGUI:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("Glidify — Windows 11")
@@ -35,8 +36,9 @@ class SmoothScrollGUI:
         self.root.minsize(780, 580)
         self.root.configure(bg=BG_BASE)
 
-        # Set window icon if available
-        icon_path = os.path.join(os.path.dirname(__file__), "src-tauri", "icons", "icon.ico")
+        # Set window icon if available (works in both source and PyInstaller builds)
+        bundle_dir = sys._MEIPASS if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+        icon_path = os.path.join(bundle_dir, "assets", "icons", "icon.ico")
         if os.path.exists(icon_path):
             try:
                 self.root.iconbitmap(icon_path)
@@ -44,6 +46,10 @@ class SmoothScrollGUI:
                 pass
 
         self.settings = hook_manager.settings
+        # Sync checkbox when autostart was enabled externally (e.g., via Windows installer)
+        if is_windows_autostart_enabled() and not self.settings.start_with_windows:
+            self.settings.start_with_windows = True
+            self.settings.save()
 
         self._init_styles()
         self._build_header()
@@ -458,6 +464,7 @@ class SmoothScrollGUI:
         self.settings.trackpad_invert = self.tp_inv_var.get()
 
         self.settings.start_with_windows = self.autostart_var.get()
+        set_windows_autostart(self.settings.start_with_windows)
         self.settings.start_minimized = self.minimized_var.get()
         self.settings.ctrl_passthrough_zoom = self.ctrl_var.get()
         self.settings.alt_accelerate = self.alt_var.get()
@@ -539,5 +546,5 @@ class SmoothScrollGUI:
 
 def launch_gui():
     root = tk.Tk()
-    app = SmoothScrollGUI(root)
+    app = GlidifyGUI(root)
     return root, app

@@ -3,10 +3,11 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# PyInstaller temporary build cache
+# PyInstaller & Inno Setup build directories
 build/
 build_log.txt
 dist/
+dist-installer/
 
 # Node
 node_modules/

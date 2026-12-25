@@ -1,5 +1,5 @@
 """
-SmoothScroll Physics Engine — Apple Magic Trackpad Kinetic Glide Model
+Glidify Physics Engine — Apple Magic Trackpad Kinetic Glide Model
 Simulates authentic macOS / iOS inertial glide with viscous exponential decay.
 """
 
