@@ -106,11 +106,11 @@ class ScrollPhysicsEngine:
         dispatch_amount = 0.0
 
         if curve == "spring":
-            # Damped harmonic oscillator
-            damping = math.pow(0.89, dt * 120.0)
-            spring_force = -16.0 * (axis.target_delta * 0.1)
-            axis.velocity = (axis.velocity + spring_force * dt) * damping
-            step = axis.velocity * dt * 45.0
+            # Critically damped spring pulling remaining target_delta smoothly to 0
+            stiffness = 140.0
+            damping = 24.0
+            axis.velocity += (stiffness * axis.target_delta - damping * axis.velocity) * dt
+            step = axis.velocity * dt
             axis.target_delta -= step
             dispatch_amount = step
             if abs(axis.velocity) < 0.2 and abs(axis.target_delta) < 0.8:
