@@ -66,10 +66,19 @@ class AppSettings:
 
     def save(self) -> None:
         path = self.get_config_path()
+        tmp_path = path.with_suffix(".json.tmp")
         try:
-            with open(path, "w", encoding="utf-8") as f:
+            with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(asdict(self), f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, path)
         except Exception as e:
+            if tmp_path.exists():
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
             print(f"[Glidify] Error saving config: {e}")
 
     def to_camel_dict(self) -> dict:

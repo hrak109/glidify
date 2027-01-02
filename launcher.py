@@ -48,9 +48,14 @@ def setup_system_tray(gui_app, root):
 
         def on_exit(icon, item):
             hook_manager.stop()
+
+            def _force_exit():
+                time.sleep(2.0)
+                os._exit(0)
+
+            threading.Thread(target=_force_exit, daemon=True).start()
+            root.after(0, root.quit)
             icon.stop()
-            root.after(0, root.destroy)
-            os._exit(0)
 
         menu = (
             item("Settings & Tuning", on_open_settings, default=True),
@@ -64,7 +69,70 @@ def setup_system_tray(gui_app, root):
     except Exception as e:
         print(f"[Glidify Tray] System tray fallback: {e}")
 
+def _enable_dpi_awareness() -> None:
+    """Enable DPI awareness on Windows 11 so Tkinter renders sharply on scaled displays."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        try:
+            import ctypes
+
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+_MUTEX_HANDLE = None
+
+
+def _acquire_single_instance_mutex(name: str = "Local\\HaistellarGlidifySingleInstance") -> bool:
+    """Return True if this is the only running Glidify instance; otherwise focus existing window."""
+    global _MUTEX_HANDLE
+    if sys.platform != "win32":
+        return True
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        kernel32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+        kernel32.CreateMutexW.restype = wintypes.HANDLE
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        user32.FindWindowW.restype = wintypes.HWND
+        user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        user32.ShowWindow.restype = wintypes.BOOL
+        user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+        user32.SetForegroundWindow.restype = wintypes.BOOL
+
+        handle = kernel32.CreateMutexW(None, False, name)
+        if not handle:
+            return True
+        last_err = ctypes.get_last_error()
+        if last_err == 183:  # ERROR_ALREADY_EXISTS
+            hwnd = user32.FindWindowW(None, "Glidify — Windows 11")
+            if hwnd:
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                user32.SetForegroundWindow(hwnd)
+            kernel32.CloseHandle(handle)
+            return False
+        _MUTEX_HANDLE = handle
+    except Exception:
+        return True
+    return True
+
+
 def main():
+    _enable_dpi_awareness()
+    if not _acquire_single_instance_mutex():
+        sys.exit(0)
+
     print("[Glidify] Starting background input hook...")
     hook_manager.start()
 
@@ -81,8 +149,15 @@ def main():
     else:
         root.deiconify()
 
-    # Run native desktop GUI main loop
-    root.mainloop()
+    # Run native desktop GUI main loop with guaranteed clean teardown
+    try:
+        root.mainloop()
+    finally:
+        hook_manager.stop()
+        try:
+            root.destroy()
+        except Exception:
+            pass
 
 if __name__ == "__main__":
     main()

@@ -52,3 +52,17 @@ def test_to_camel_dict_roundtrip_keys():
     assert "easingCurve" in camel
     assert "startWithWindows" in camel
     assert "blacklistedApps" in camel
+
+
+def test_save_is_atomic_and_leaves_no_tmp_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    s = AppSettings(step_size=165.0, easing_curve="appleGlide")
+    s.save()
+
+    cfg_path = AppSettings.get_config_path()
+    assert cfg_path.exists()
+    assert not cfg_path.with_suffix(".json.tmp").exists()
+    data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    assert data["step_size"] == 165.0

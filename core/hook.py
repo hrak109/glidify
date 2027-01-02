@@ -31,6 +31,7 @@ class HookManager:
         self.is_running = False
         self.hook_handle = None
         self.hook_proc_ref = None
+        self._hook_thread_id: Optional[int] = None
         self._lock = threading.Lock()
 
     def update_settings(self, new_settings: AppSettings):
@@ -94,7 +95,24 @@ class HookManager:
 
     def stop(self):
         self.is_running = False
-        if sys.platform == "win32" and self.hook_handle:
+        if sys.platform == "win32" and self._hook_thread_id:
+            try:
+                import ctypes
+                from ctypes import wintypes
+
+                user32 = ctypes.WinDLL("user32", use_last_error=True)
+                user32.PostThreadMessageW.argtypes = [
+                    wintypes.DWORD,
+                    wintypes.UINT,
+                    wintypes.WPARAM,
+                    wintypes.LPARAM,
+                ]
+                user32.PostThreadMessageW.restype = wintypes.BOOL
+                # Post WM_QUIT (0x0012) so GetMessageW exits and unhooks cleanly on the hook thread
+                user32.PostThreadMessageW(self._hook_thread_id, 0x0012, 0, 0)
+            except Exception:
+                pass
+        elif sys.platform == "win32" and self.hook_handle:
             import ctypes
             ctypes.windll.user32.UnhookWindowsHookEx(self.hook_handle)
             self.hook_handle = None
@@ -261,10 +279,14 @@ class HookManager:
 
             return user32.CallNextHookEx(None, n_code, w_param, l_param)
 
+        kernel32.GetCurrentThreadId.argtypes = []
+        kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+        self._hook_thread_id = kernel32.GetCurrentThreadId()
         self.hook_proc_ref = HOOKPROC(low_level_mouse_proc)
         self.hook_handle = user32.SetWindowsHookExW(WH_MOUSE_LL, self.hook_proc_ref, None, 0)
 
         if not self.hook_handle:
+            self._hook_thread_id = None
             print("[Glidify] Failed to install WH_MOUSE_LL hook")
             return
 
@@ -276,5 +298,6 @@ class HookManager:
         if self.hook_handle:
             user32.UnhookWindowsHookEx(self.hook_handle)
             self.hook_handle = None
+        self._hook_thread_id = None
 
 hook_manager = HookManager()
