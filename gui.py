@@ -152,7 +152,9 @@ class GlidifyGUI:
         left = tk.Frame(hdr, bg=BG_BASE)
         left.pack(side="left")
 
-        png_path = os.path.join(self._bundle_dir, "assets", "icons", "32x32.png")
+        png_path = os.path.join(self._bundle_dir, "assets", "icons", "128x128.png")
+        if not os.path.exists(png_path):
+            png_path = os.path.join(self._bundle_dir, "assets", "icons", "32x32.png")
         if os.path.exists(png_path):
             try:
                 from PIL import Image, ImageTk
