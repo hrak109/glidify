@@ -21,7 +21,7 @@ Transform choppy mouse wheel notches and rigid trackpad movements into silky-smo
 
 ### Option 1: Windows 11 Installer *(Recommended)*
 1. Go to the **[Latest Release](https://github.com/hrak109/glidify/releases/latest)**.
-2. Download **`Glidify-Setup-v1.0.0.exe`**.
+2. Download the latest Windows installer (**`Glidify-Setup-*.exe`**).
 3. Double-click the installer and follow the setup wizard:
    - Installs **per-user** into `%LOCALAPPDATA%\Programs\Glidify` — **no administrator privileges required**.
    - Adds a **Start Menu** shortcut (and optional **Desktop** shortcut).
@@ -30,9 +30,9 @@ Transform choppy mouse wheel notches and rigid trackpad movements into silky-smo
 
 > **Windows SmartScreen Notice:** Because this free open-source release is not signed with a paid EV code-signing certificate, Windows may show *"Windows protected your PC"*. Click **More info** → **Run anyway** to proceed. You can verify the download hash against `SHA256SUMS.txt` attached to every release.
 
-### Option 2: Portable Executable (`Glidify.exe`)
-1. Download **`Glidify.exe`** from the **[Latest Release](https://github.com/hrak109/glidify/releases/latest)**.
-2. Double-click `Glidify.exe` to launch immediately—no installation required.
+### Option 2: Portable Package (`Glidify-Portable-*.zip`)
+1. Download **`Glidify-Portable-*.zip`** from the **[Latest Release](https://github.com/hrak109/glidify/releases/latest)**.
+2. Extract the ZIP to a folder and double-click `Glidify.exe` (keep the `_internal` folder alongside it).
 3. Settings are saved automatically to `%APPDATA%\Glidify\settings.json`.
 
 ### Option 3: Run from Python Source
@@ -76,9 +76,9 @@ Transform choppy mouse wheel notches and rigid trackpad movements into silky-smo
 
 ## ❓ Troubleshooting & FAQ
 
-- **Windows Defender SmartScreen says "Unknown Publisher"**: Click **More info** → **Run anyway**. You can verify the file hash against `SHA256SUMS.txt` on the release page with PowerShell: `Get-FileHash .\Glidify-Setup-v1.0.0.exe -Algorithm SHA256`.
+- **Windows Defender SmartScreen says "Unknown Publisher"**: Click **More info** → **Run anyway**. You can verify the file hash against `SHA256SUMS.txt` on the release page with PowerShell: `Get-FileHash .\Glidify-Setup-*.exe -Algorithm SHA256`.
 - **Smooth scrolling doesn't work inside Task Manager or Administrator terminals**: This is expected Windows security behavior (UIPI). Non-elevated apps cannot inject mouse events into elevated windows. Running Glidify as Administrator allows it to intercept those windows if needed.
-- **How do I reset my settings?** Click **Reset to Recommended Defaults** inside the **System** tab, or delete `%APPDATA%\Glidify\settings.json`.
+- **How do I reset my settings?** Click **Reset to Recommended Defaults** inside the **General** tab, or delete `%APPDATA%\Glidify\settings.json`.
 - **How do I uninstall?** Go to **Windows Settings → Apps → Installed apps → Glidify → Uninstall** (automatically stops running instances and cleans up the Startup entry).
 
 ---
@@ -90,8 +90,8 @@ Transform choppy mouse wheel notches and rigid trackpad movements into silky-smo
 build_exe_windows.bat
 ```
 
-- Portable executable output: `dist\Glidify.exe`
-- Windows 11 Setup installer output (when Inno Setup 6 is installed): `dist-installer\Glidify-Setup-v1.0.0.exe`
+- Portable folder output: `dist\Glidify\Glidify.exe` (with `_internal\`)
+- Windows 11 Setup installer output (when Inno Setup 6 is installed): `dist-installer\Glidify-Setup-v<version>.exe`
 - *Note:* `scripts/sign_app.ps1` is an optional local self-signing helper for your own development machine; self-signed certificates are only trusted on the machine that installs them.
 
 Official releases are automatically built on `windows-latest` and published via [GitHub Actions](.github/workflows/release.yml) whenever a `v*.*.*` tag is pushed.

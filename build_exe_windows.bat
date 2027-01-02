@@ -55,6 +55,7 @@ for /f "tokens=*" %%v in ('python -m PyInstaller --version') do echo         PyI
 echo.
 echo [STEP 5] Cleaning previous build temporary files...
 if exist "build\Glidify" rmdir /s /q "build\Glidify"
+if exist "dist\Glidify" rmdir /s /q "dist\Glidify"
 
 :: ── Step 6: Run PyInstaller with full visible output ──────
 echo.
@@ -72,7 +73,7 @@ if %errorLevel% neq 0 (
 :: ── Step 7: Digitally Sign Executable (Trusted Authenticode) ──
 echo.
 echo [STEP 7] Digitally signing Glidify.exe to prevent SmartScreen untrusted errors...
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\sign_app.ps1" -TargetExe "%~dp0dist\Glidify.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\sign_app.ps1" -TargetExe "%~dp0dist\Glidify\Glidify.exe"
 
 :: ── Step 8: Optional Inno Setup Installer ────────────────
 echo.
@@ -93,11 +94,11 @@ if defined ISCC_EXE (
 :: ── Step 9: Verify output executable ──────────────────────
 echo ========================================================
 echo.
-if exist "dist\Glidify.exe" (
+if exist "dist\Glidify\Glidify.exe" (
     echo  ======================================================
     echo   [SUCCESS] Glidify build completed successfully!
     echo.
-    echo   Portable EXE: %~dp0dist\Glidify.exe
+    echo   Portable EXE: %~dp0dist\Glidify\Glidify.exe
     if exist "dist-installer\Glidify-Setup-v1.0.0.exe" echo   Installer:    %~dp0dist-installer\Glidify-Setup-v1.0.0.exe
     echo  ======================================================
     echo.
@@ -105,11 +106,11 @@ if exist "dist\Glidify.exe" (
     if exist "dist-installer\Glidify-Setup-v1.0.0.exe" (
         explorer "%~dp0dist-installer"
     ) else (
-        explorer "%~dp0dist"
+        explorer "%~dp0dist\Glidify"
     )
 ) else (
     echo  ======================================================
-    echo   [ERROR] File dist\Glidify.exe was not found!
+    echo   [ERROR] File dist\Glidify\Glidify.exe was not found!
     echo  ======================================================
 )
 

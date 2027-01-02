@@ -86,6 +86,18 @@ def _enable_dpi_awareness() -> None:
             pass
 
 
+def _set_app_user_model_id(app_id: str = "Haistellar.Glidify.App") -> None:
+    """Assign an explicit AppUserModelID so Windows 11 taskbar uses Glidify's icon cleanly."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+    except Exception:
+        pass
+
+
 _MUTEX_HANDLE = None
 
 
@@ -130,6 +142,7 @@ def _acquire_single_instance_mutex(name: str = "Local\\HaistellarGlidifySingleIn
 
 def main():
     _enable_dpi_awareness()
+    _set_app_user_model_id()
     if not _acquire_single_instance_mutex():
         sys.exit(0)
 

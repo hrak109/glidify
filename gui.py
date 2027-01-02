@@ -73,13 +73,25 @@ class GlidifyGUI:
         self._demo_scroll_y = 0.0
         self._demo_max_scroll = 250.0
 
-        # Window icon
+        # Window icon (both iconbitmap for Win32 .ico and iconphoto for crisp taskbar/titlebar fallback)
+        self._window_icon_imgs = []
         icon_path = os.path.join(self._bundle_dir, "assets", "icons", "icon.ico")
         if os.path.exists(icon_path):
             try:
                 self.root.iconbitmap(icon_path)
             except Exception:
                 pass
+        try:
+            from PIL import Image, ImageTk
+
+            for icon_name in ("128x128.png", "32x32.png"):
+                png_file = os.path.join(self._bundle_dir, "assets", "icons", icon_name)
+                if os.path.exists(png_file):
+                    self._window_icon_imgs.append(ImageTk.PhotoImage(Image.open(png_file)))
+            if self._window_icon_imgs:
+                self.root.iconphoto(True, *self._window_icon_imgs)
+        except Exception:
+            pass
 
         self.settings = hook_manager.settings
         if sys.platform == "win32":
